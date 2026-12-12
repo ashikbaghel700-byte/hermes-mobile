@@ -1,5 +1,10 @@
 package com.m57.hermescontrol.ui.neelam
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Looper
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -34,6 +39,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
@@ -59,10 +65,15 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.m57.hermescontrol.theme.NeelamBg
 import com.m57.hermescontrol.theme.NeelamBlue
 import com.m57.hermescontrol.theme.NeelamCallBorder
@@ -72,6 +83,7 @@ import com.m57.hermescontrol.theme.NeelamGridLine
 import com.m57.hermescontrol.theme.NeelamPink
 import com.m57.hermescontrol.theme.NeelamRadialGlow
 import com.m57.hermescontrol.theme.NeelamSilver
+import com.m57.hermescontrol.theme.NeelamStatusOffline
 import com.m57.hermescontrol.theme.NeelamSurface
 import com.m57.hermescontrol.theme.NeelamSurfaceBorder
 import com.m57.hermescontrol.theme.NeelamText
@@ -83,6 +95,27 @@ private val PillShape = RoundedCornerShape(20.dp)
 
 @Composable
 fun NeelamHudScreen(hermesConnected: Boolean = true) {
+    val vm: NeelamHudViewModel = viewModel()
+    val connected by vm.hermesConnected.collectAsStateWithLifecycle()
+    val companionState by vm.companionState.collectAsStateWithLifecycle()
+    val transcript by vm.transcript.collectAsStateWithLifecycle()
+    val voiceState by vm.voiceState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val micPermissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            if (granted) vm.onMicClick() else vm.onPermissionDenied()
+        }
+    val onMicClick = {
+        val granted =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        if (granted) vm.onMicClick() else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+    val onPetTap = {
+        if (vm.hasMicPermission()) vm.onPetTap() else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val openDrawer: () -> Unit = { scope.launch { drawerState.animateTo(DrawerValue.Open, anim = tween(250)) } }
@@ -136,10 +169,17 @@ fun NeelamHudScreen(hermesConnected: Boolean = true) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     AgentsCard(Modifier.weight(1f))
-                    HermesStatusCard(Modifier.weight(1f), connected = hermesConnected)
+                    HermesStatusCard(Modifier.weight(1f), connected = connected)
                 }
 
                 MiddleBand()
+
+                VoiceControlBar(
+                    transcript = transcript,
+                    state = voiceState,
+                    connected = connected,
+                    onMic = onMicClick,
+                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -152,9 +192,10 @@ fun NeelamHudScreen(hermesConnected: Boolean = true) {
             }
 
             NeelamCompanionPet(
-                state = CompanionState.IDLE,
-                hermesConnected = hermesConnected,
+                state = companionState,
+                hermesConnected = connected,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                onTap = onPetTap,
             )
         }
     }
@@ -574,6 +615,57 @@ private fun NeelamCard(
                 .padding(14.dp),
         content = content,
     )
+}
+
+@Composable
+private fun VoiceControlBar(
+    transcript: String,
+    state: CompanionState,
+    connected: Boolean,
+    onMic: () -> Unit,
+) {
+    val label =
+        when {
+            !connected -> "Hermes offline"
+            transcript.isNotBlank() -> transcript
+            state == CompanionState.LISTENING -> "Listening..."
+            state == CompanionState.THINKING -> "Thinking..."
+            state == CompanionState.SPEAKING -> "Speaking..."
+            else -> "Voice ready"
+        }
+    val tint = if (connected) state.aura else NeelamStatusOffline
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(NeelamSurface)
+                    .border(1.dp, tint.copy(alpha = 0.8f), CircleShape)
+                    .clickable(onClick = onMic),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (state == CompanionState.SPEAKING) Icons.Filled.Stop else Icons.Filled.Mic,
+                contentDescription = if (state == CompanionState.SPEAKING) "Barge-in" else "Start listening",
+                tint = tint,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Text(
+            text = label,
+            color = NeelamTextMuted,
+            fontSize = 10.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
 }
 
 private fun DrawScope.drawHudGrid() {
