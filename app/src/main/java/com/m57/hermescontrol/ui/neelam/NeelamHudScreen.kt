@@ -100,6 +100,7 @@ fun NeelamHudScreen(hermesConnected: Boolean = true) {
     val companionState by vm.companionState.collectAsStateWithLifecycle()
     val transcript by vm.transcript.collectAsStateWithLifecycle()
     val voiceState by vm.voiceState.collectAsStateWithLifecycle()
+    val isConnected = connected && hermesConnected
     val context = LocalContext.current
     val micPermissionLauncher =
         rememberLauncherForActivityResult(
@@ -169,7 +170,7 @@ fun NeelamHudScreen(hermesConnected: Boolean = true) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     AgentsCard(Modifier.weight(1f))
-                    HermesStatusCard(Modifier.weight(1f), connected = connected)
+                    HermesStatusCard(Modifier.weight(1f), connected = isConnected)
                 }
 
                 MiddleBand()
@@ -177,7 +178,7 @@ fun NeelamHudScreen(hermesConnected: Boolean = true) {
                 VoiceControlBar(
                     transcript = transcript,
                     state = voiceState,
-                    connected = connected,
+                    connected = isConnected,
                     onMic = onMicClick,
                 )
 
@@ -193,7 +194,7 @@ fun NeelamHudScreen(hermesConnected: Boolean = true) {
 
             NeelamCompanionPet(
                 state = companionState,
-                hermesConnected = connected,
+                hermesConnected = isConnected,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
                 onTap = onPetTap,
             )
