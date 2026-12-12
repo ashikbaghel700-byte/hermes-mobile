@@ -68,15 +68,13 @@ class NeelamVoiceController(
 
     private val recognitionListener =
         object : RecognitionListener {
-            override fun onReadyToSpeech() {
+            override fun onReadyForSpeech(bundle: Bundle?) {
                 if (_state.value != CompanionState.OFFLINE) {
                     _state.value = CompanionState.LISTENING
                 }
             }
 
             override fun onBeginningOfSpeech() = Unit
-
-            override fun onRmsChanged(rmsdB: Float) = Unit
 
             override fun onBufferReceived(buffer: ByteArray?) = Unit
 
@@ -272,9 +270,7 @@ class NeelamVoiceController(
             TextToSpeech(appContext) { status ->
                 if (status == TextToSpeech.SUCCESS) {
                     val result = tts?.setLanguage(Locale("hi", "IN")) ?: TextToSpeech.LANG_NOT_SUPPORTED
-                    val supported =
-                        result != TextToSpeech.LANG_NOT_AVAILABLE &&
-                            result != TextToSpeech.LANG_NOT_SUPPORTED
+                    val supported = result != TextToSpeech.LANG_NOT_SUPPORTED
                     if (!supported) {
                         tts?.setLanguage(Locale.getDefault())
                     }
@@ -329,7 +325,7 @@ class NeelamVoiceController(
                     AudioManager.STREAM_MUSIC,
                     AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
                 )
-            if (result == AudioManager.SRC_OK) focusRequested = true
+            if (result == 0) focusRequested = true
         }
         return focusRequested
     }

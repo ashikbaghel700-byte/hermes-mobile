@@ -87,8 +87,7 @@ class NeelamHudViewModel(
             }
 
             voice.state.value == CompanionState.LISTENING ||
-                voice.state.value == CompanionState.THINKING,
-            -> {
+                voice.state.value == CompanionState.THINKING -> {
                 voice.cancel()
             }
 
