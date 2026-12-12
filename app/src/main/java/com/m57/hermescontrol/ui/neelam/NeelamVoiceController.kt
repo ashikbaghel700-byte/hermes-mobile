@@ -9,10 +9,12 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.annotation.MainThread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -138,7 +140,7 @@ class NeelamVoiceController(
         }
         ensureRecognizer() ?: return
         val recognizer = recognizer ?: return
-        if (recognizer.isListening) recognizer.cancel()
+        runCatching { recognizer.cancel() }
         _partial.value = ""
         _error.value = null
         _state.value = CompanionState.LISTENING
@@ -154,12 +156,7 @@ class NeelamVoiceController(
                 )
                 putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
             }
-        if (!recognizer.startListening(intent)) {
-            _state.value = CompanionState.IDLE
-            val message = "Could not start speech recognition"
-            _error.value = message
-            onError?.invoke(message)
-        }
+        recognizer.startListening(intent)
     }
 
     @MainThread
@@ -350,13 +347,11 @@ class NeelamVoiceController(
             SpeechRecognizer.ERROR_CLIENT -> "Speech recognition client error"
             SpeechRecognizer.ERROR_NETWORK -> "Network speech recognition error"
             SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network timeout"
-            SpeechRecognizer.ERROR_BUSY -> "Speech recognition is busy"
             SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Speech recognizer is busy"
             SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "Language not supported"
             SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "Language unavailable"
             SpeechRecognizer.ERROR_NO_MATCH -> "No speech match"
             SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Speech timed out"
-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSION -> "Microphone permission is required"
             else -> "Speech recognition error ($error)"
         }
 
