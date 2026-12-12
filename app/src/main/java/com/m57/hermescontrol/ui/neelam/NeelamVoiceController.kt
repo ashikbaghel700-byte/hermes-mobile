@@ -76,6 +76,8 @@ class NeelamVoiceController(
 
             override fun onBeginningOfSpeech() = Unit
 
+            override fun onRmsChanged(rmsdB: Float) = Unit
+
             override fun onBufferReceived(buffer: ByteArray?) = Unit
 
             override fun onEndOfSpeech() {
