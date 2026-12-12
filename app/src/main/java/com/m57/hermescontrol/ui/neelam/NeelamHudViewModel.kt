@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
 
 /**
  * NEELAM HUD view-model: live Hermes connection, voice state, transcript
@@ -37,6 +38,21 @@ class NeelamHudViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
     private val voice = NeelamVoiceController(application)
+
+    private val taskExecutor: suspend (NeelamTask) -> String = { task ->
+        if (HermesWsClient.connectionStatus.value != ConnectionStatus.CONNECTED) {
+            error("Hermes is offline")
+        }
+        askHermes("${task.agent.systemPrefix}\n\n${task.title}")
+            ?: error("Hermes returned no response")
+    }
+
+    private val queue = NeelamTaskQueue(application, taskExecutor)
+
+    val tasks = queue.tasks
+
+    val aiBrief = MutableStateFlow<String?>(null)
+    val aiBriefLoading = MutableStateFlow(false)
 
     val voiceState: StateFlow<CompanionState> = voice.state
 
@@ -112,6 +128,68 @@ class NeelamHudViewModel(
         voice.idle()
     }
 
+    fun addTask(
+        title: String,
+        agent: NeelamAgent?,
+    ) {
+        val clean = title.trim()
+        if (clean.isEmpty()) return
+        val priority =
+            when {
+                Regex("(?i)\\b(urgent|asap|today)\\b").containsMatchIn(clean) -> TaskPriority.HIGH
+                Regex("(?i)\\b(low|someday)\\b").containsMatchIn(clean) -> TaskPriority.LOW
+                else -> TaskPriority.NORMAL
+            }
+        queue.enqueue(
+            NeelamTask(
+                id = UUID.randomUUID().toString(),
+                title = clean,
+                agent = agent ?: NeelamAgentRouter.route(clean),
+                priority = priority,
+                status = TaskStatus.PENDING,
+                createdAt = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    fun runTask(id: String) = queue.runTask(id)
+
+    fun retryTask(id: String) = queue.retry(id)
+
+    fun deleteTask(id: String) = queue.delete(id)
+
+    fun clearCompleted() = queue.clearCompleted()
+
+    fun cancelCurrent() = queue.cancelCurrent()
+
+    fun generateAiBrief() {
+        if (aiBriefLoading.value) return
+        aiBriefLoading.value = true
+        viewModelScope.launch {
+            try {
+                val report = NeelamDailyReport.buildLocalReport(queue.tasks.value)
+                val prompt =
+                    "You are Neelam's executive assistant. Write a crisp 3-bullet executive recap " +
+                        "in Hinglish or English based only on this local report. Do not invent data.\n\n" +
+                        report.markdown
+                _aiBrief.value = askHermes(prompt) ?: report.markdown
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _aiBrief.value = NeelamDailyReport.buildLocalReport(queue.tasks.value).markdown
+            } finally {
+                aiBriefLoading.value = false
+            }
+        }
+    }
+
+    fun readAloud() {
+        val text =
+            _aiBrief.value?.takeIf { it.isNotBlank() }
+                ?: NeelamDailyReport.buildLocalReport(queue.tasks.value).markdown
+        voice.speak(stripForSpeech(text))
+    }
+
     private fun handleFinalTranscript(text: String) {
         if (!hermesConnected.value) {
             _transcript.value = "Hermes is offline"
@@ -125,15 +203,8 @@ class NeelamHudViewModel(
             }
     }
 
-    private suspend fun sendToHermes(text: String) {
-        val session = ensureSession()
-        if (session == null) {
-            voice.idle()
-            _transcript.value = "Could not open a Hermes session"
-            return
-        }
-
-        voice.beginThinking()
+    private suspend fun askHermes(prompt: String): String? {
+        val session = ensureSession() ?: return null
         val reply = CompletableDeferred<String>()
         val collector =
             viewModelScope.launch {
@@ -150,22 +221,31 @@ class NeelamHudViewModel(
         try {
             HermesRpcCaller.call(
                 RpcMethods.PROMPT_SUBMIT,
-                PromptSubmitParams(sessionId = session, text = text),
+                PromptSubmitParams(sessionId = session, text = prompt),
             )
-            val response = withTimeoutOrNull(120_000L) { reply.await() }.orEmpty()
-            val spoken = stripForSpeech(response)
-            if (spoken.isBlank()) {
-                voice.speak("Koi jawab nahi mila.")
-            } else {
-                voice.speak(spoken)
-            }
+            return withTimeoutOrNull(120_000L) { reply.await() }?.takeIf { it.isNotBlank() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            voice.idle()
-            _transcript.value = "Message send failed: ${e.message ?: "unknown error"}"
+            return null
         } finally {
             collector.cancel()
+        }
+    }
+
+    private suspend fun sendToHermes(text: String) {
+        voice.beginThinking()
+        val reply = askHermes(text)
+        if (reply == null) {
+            voice.idle()
+            _transcript.value = "Hermes did not reply"
+            return
+        }
+        val spoken = stripForSpeech(reply)
+        if (spoken.isBlank()) {
+            voice.speak("Koi jawab nahi mila.")
+        } else {
+            voice.speak(spoken)
         }
     }
 
@@ -206,6 +286,7 @@ class NeelamHudViewModel(
 
     override fun onCleared() {
         voice.release()
+        queue.shutdown()
         super.onCleared()
     }
 }

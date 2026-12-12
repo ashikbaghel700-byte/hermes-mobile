@@ -1,4 +1,4 @@
-name: NEELAM Step 1 Compile
+name: NEELAM Step 1 Build
 
 on:
   push:
@@ -32,3 +32,13 @@ jobs:
 
       - name: Compile debug Kotlin
         run: ./gradlew :app:compileDebugKotlin --no-daemon
+
+      - name: Assemble debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: neelam-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

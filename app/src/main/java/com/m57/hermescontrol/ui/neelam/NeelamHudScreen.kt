@@ -100,6 +100,12 @@ fun NeelamHudScreen(hermesConnected: Boolean = true) {
     val companionState by vm.companionState.collectAsStateWithLifecycle()
     val transcript by vm.transcript.collectAsStateWithLifecycle()
     val voiceState by vm.voiceState.collectAsStateWithLifecycle()
+    val tasks by vm.tasks.collectAsStateWithLifecycle()
+    val aiBrief by vm.aiBrief.collectAsStateWithLifecycle()
+    val aiBriefLoading by vm.aiBriefLoading.collectAsStateWithLifecycle()
+    val report = remember(tasks) { NeelamDailyReport.buildLocalReport(tasks) }
+    var showAddTask by remember { mutableStateOf(false) }
+    var showReport by remember { mutableStateOf(false) }
     val isConnected = connected && hermesConnected
     val context = LocalContext.current
     val micPermissionLauncher =
@@ -141,7 +147,10 @@ fun NeelamHudScreen(hermesConnected: Boolean = true) {
                     Spacer(Modifier.height(12.dp))
                     DrawerItem(Icons.Filled.AccountBalance, "Finance & Invoices") { openDrawer() }
                     DrawerItem(Icons.Filled.Work, "Career & Jobs") { openDrawer() }
-                    DrawerItem(Icons.Filled.Insights, "Daily Report") { openDrawer() }
+                    DrawerItem(Icons.Filled.Insights, "Daily Report") {
+                        showReport = true
+                        scope.launch { drawerState.animateTo(DrawerValue.Closed, anim = tween(250)) }
+                    }
                     DrawerItem(Icons.Filled.Add, "Task Queue") { openDrawer() }
                 }
             }
@@ -186,10 +195,40 @@ fun NeelamHudScreen(hermesConnected: Boolean = true) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    TodoCard(Modifier.weight(1f))
+                    TodoCard(
+                        modifier = Modifier.weight(1f),
+                        tasks = tasks,
+                        onAdd = { showAddTask = true },
+                        onRun = vm::runTask,
+                        onRetry = vm::retryTask,
+                        onDelete = vm::deleteTask,
+                    )
                     NotesCard(Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(8.dp))
+            }
+
+            if (showAddTask) {
+                TaskAddDialog(
+                    onDismiss = { showAddTask = false },
+                    onAdd = { title, agent ->
+                        vm.addTask(title, agent)
+                        showAddTask = false
+                    },
+                )
+            }
+
+            if (showReport) {
+                DailyReportDialog(
+                    report = report,
+                    aiBrief = aiBrief,
+                    loading = aiBriefLoading,
+                    onGenerateAi = vm::generateAiBrief,
+                    onReadAloud = vm::readAloud,
+                    onCopy = { copyToClipboard(context, report.markdown) },
+                    onShare = { shareReport(context, report.markdown) },
+                    onDismiss = { showReport = false },
+                )
             }
 
             NeelamCompanionPet(
@@ -508,36 +547,6 @@ private fun DrawScope.drawTrace(
 private fun Modifier.animateGlow(alpha: Float): Modifier = this
 
 @Composable
-private fun TodoCard(modifier: Modifier = Modifier) {
-    NeelamCard(modifier) {
-        Text("TO-DO LIST", color = NeelamText, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(20.dp)
-                        .background(NeelamEmerald.copy(alpha = 0.18f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("0", color = NeelamEmerald, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            }
-            Text("left", color = NeelamTextMuted, fontSize = 10.sp)
-            Spacer(Modifier.weight(1f))
-            Icon(
-                Icons.Filled.ChevronRight,
-                contentDescription = null,
-                tint = NeelamTextMuted,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        Spacer(Modifier.height(14.dp))
-        Text("Nothing for today", color = NeelamText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-        Text("Tap to add a to-do", color = NeelamTextMuted, fontSize = 10.sp)
-    }
-}
-
-@Composable
 private fun NotesCard(modifier: Modifier = Modifier) {
     NeelamCard(modifier) {
         Row(
@@ -603,7 +612,7 @@ private fun DrawerItem(
 }
 
 @Composable
-private fun NeelamCard(
+internal fun NeelamCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
