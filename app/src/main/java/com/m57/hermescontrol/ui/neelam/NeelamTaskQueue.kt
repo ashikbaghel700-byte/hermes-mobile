@@ -165,7 +165,7 @@ class NeelamTaskQueue(
     private suspend fun runLoop() {
         try {
             while (scope.isActive) {
-                val task = _tasks.value.firstOrNull { it.status == TaskStatus.PENDING } ?: break
+                val task = nextPending() ?: break
                 runOne(task)
                 if (!runAll) break
             }
@@ -173,6 +173,20 @@ class NeelamTaskQueue(
             throw e
         }
     }
+
+    private fun nextPending(): NeelamTask? =
+        _tasks.value
+            .filter { it.status == TaskStatus.PENDING }
+            .minWithOrNull(
+                compareBy<NeelamTask> { priorityRank(it.priority) }.thenBy { it.createdAt },
+            )
+
+    private fun priorityRank(priority: TaskPriority): Int =
+        when (priority) {
+            TaskPriority.HIGH -> 0
+            TaskPriority.NORMAL -> 1
+            TaskPriority.LOW -> 2
+        }
 
     private suspend fun runOne(task: NeelamTask) {
         updateStatus(task.id, TaskStatus.RUNNING)
