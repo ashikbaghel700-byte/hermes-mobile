@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,9 +47,9 @@ import com.m57.hermescontrol.theme.NeelamSurfaceBorder
 import com.m57.hermescontrol.theme.NeelamText
 import com.m57.hermescontrol.theme.NeelamTextMuted
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.toRadians
 
 /**
  * NEELAM mini companion — procedural holographic chibi orb.
@@ -219,7 +220,7 @@ private fun DrawScope.drawCompanion(
     // Slowly orbiting particles; faster while thinking.
     val particleAlpha = if (state == CompanionState.THINKING) 0.85f else 0.45f
     repeat(6) { index ->
-        val angle = (index * 60f + orbit).toRadians()
+        val angle = Math.toRadians((index * 60f + orbit).toDouble()).toFloat()
         val radius = 64f * s
         val x = cx + cos(angle) * radius
         val y = cy + sin(angle) * radius
