@@ -195,6 +195,7 @@ internal fun ThemePreset.label(): String =
             ThemePreset.AMOLED -> R.string.theme_preset_amoled
             ThemePreset.NORD -> R.string.theme_preset_nord
             ThemePreset.GARNET -> R.string.theme_preset_garnet
+            ThemePreset.NEELAM -> R.string.theme_preset_neelam
         },
     )
 

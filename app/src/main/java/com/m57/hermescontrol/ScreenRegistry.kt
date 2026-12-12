@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
 import com.m57.hermescontrol.ui.common.NeurologyIcon
+import com.m57.hermescontrol.ui.neelam.NeelamHudScreen
 import com.m57.hermescontrol.ui.settings.ConnectionsPage
 import com.m57.hermescontrol.ui.achievements.AchievementsScreen as AchievementsScreenContent
 import com.m57.hermescontrol.ui.analytics.AnalyticsScreen as AnalyticsScreenContent
@@ -268,5 +269,11 @@ object ScreenRegistry {
                     },
                 )
             },
+            ScreenDefinition(
+                NeelamHudKey,
+                R.string.screen_neelam,
+                Icons.Filled.Psychology,
+                DrawerSection.CONVERSE,
+            ) { _, _ -> NeelamHudScreen() },
         )
 }

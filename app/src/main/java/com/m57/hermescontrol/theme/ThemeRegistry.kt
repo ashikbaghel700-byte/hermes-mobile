@@ -6,6 +6,7 @@ import com.m57.hermescontrol.theme.presets.DefaultTheme
 import com.m57.hermescontrol.theme.presets.GarnetTheme
 import com.m57.hermescontrol.theme.presets.GruvboxTheme
 import com.m57.hermescontrol.theme.presets.MonochromeTheme
+import com.m57.hermescontrol.theme.presets.NeelamTheme
 import com.m57.hermescontrol.theme.presets.NordTheme
 
 internal data class ThemeDefinition(
@@ -23,6 +24,7 @@ internal val ThemeRegistry =
         ThemeDefinition(ThemePreset.AMOLED, AmoledTheme),
         ThemeDefinition(ThemePreset.NORD, NordTheme),
         ThemeDefinition(ThemePreset.GARNET, GarnetTheme),
+        ThemeDefinition(ThemePreset.NEELAM, NeelamTheme),
     )
 
 internal fun ThemePreset.palette(): ThemePalette = ThemeRegistry.single { it.preset == this }.palette

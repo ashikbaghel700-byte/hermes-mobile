@@ -11,6 +11,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object ChatScreen : NavKey
 
+@Serializable data object NeelamHudKey : NavKey
+
 @Serializable data object SettingsScreen : NavKey
 
 @Serializable data object SkillsScreen : NavKey

@@ -94,3 +94,21 @@ fun parseProjectColor(raw: String?): Color? {
 
 /** Pure white glyph for filled accent controls (composer action button) when it is legible on the preset primary. */
 val GlyphWhite = Color(0xFFFFFFFF)
+
+// NEELAM HUD semantic tokens (all colors stay here; no literals in UI code)
+val NeelamBg = Color(0xFF080C0E)
+val NeelamRadialGlow = Color(0xFF0D2B2E)
+val NeelamGridLine = Color(0x142DD4BF)
+val NeelamSurface = Color(0xC70F171A)
+val NeelamSurfaceBorder = Color(0x24FFFFFF)
+val NeelamCyan = Color(0xFF18E2F7)
+val NeelamBlue = Color(0xFF0088CC)
+val NeelamEmerald = Color(0xFF10B981)
+val NeelamPink = Color(0xFFEC4899)
+val NeelamSilver = Color(0xFFE2E8F0)
+val NeelamText = Color(0xFFFFFFFF)
+val NeelamTextMuted = Color(0xFF94A3B8)
+val NeelamStatusConnected = Color(0xFF10B981)
+val NeelamStatusReconnecting = Color(0xFFF59E0B)
+val NeelamStatusOffline = Color(0xFFEF4444)
+val NeelamCallBorder = Color(0xFF14B8A6)

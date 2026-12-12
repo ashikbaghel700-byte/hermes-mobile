@@ -110,6 +110,7 @@
     <string name="screen_cron">Cron</string>
     <string name="screen_system">System</string>
     <string name="screen_settings">Settings</string>
+    <string name="screen_neelam">NEELAM</string>
     <string name="screen_account_connectors">Connectors</string>
     <string name="screen_profiles">Profiles</string>
     <string name="screen_bots">Bots</string>
@@ -515,6 +516,7 @@
     <string name="theme_preset_amoled">AMOLED Black (Dark only)</string>
     <string name="theme_preset_nord">Nord</string>
     <string name="theme_preset_garnet">Garnet</string>
+    <string name="theme_preset_neelam">NEELAM</string>
 
     <!-- Language -->
     <string name="settings_item_language">Language</string>
