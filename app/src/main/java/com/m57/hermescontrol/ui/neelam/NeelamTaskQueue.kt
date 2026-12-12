@@ -220,7 +220,7 @@ class NeelamTaskQueue(
         val snapshot = _tasks.value
         scope.launch(Dispatchers.IO) {
             runCatching {
-                val tmp = File(file.parentFile, "${file.name}.tmp")
+                val tmp = File(file.parentFile, "${file.name}.${UUID.randomUUID()}.tmp")
                 val serializer = kotlinx.serialization.builtins.ListSerializer(NeelamTask.serializer())
                 tmp.writeText(json.encodeToString(serializer, snapshot))
                 try {
