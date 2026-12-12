@@ -82,7 +82,7 @@ private val HudShape = RoundedCornerShape(16.dp)
 private val PillShape = RoundedCornerShape(20.dp)
 
 @Composable
-fun NeelamHudScreen() {
+fun NeelamHudScreen(hermesConnected: Boolean = true) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val openDrawer: () -> Unit = { scope.launch { drawerState.animateTo(DrawerValue.Open, anim = tween(250)) } }
@@ -136,7 +136,7 @@ fun NeelamHudScreen() {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     AgentsCard(Modifier.weight(1f))
-                    HermesStatusCard(Modifier.weight(1f))
+                    HermesStatusCard(Modifier.weight(1f), connected = hermesConnected)
                 }
 
                 MiddleBand()
@@ -150,6 +150,12 @@ fun NeelamHudScreen() {
                 }
                 Spacer(Modifier.height(8.dp))
             }
+
+            NeelamCompanionPet(
+                state = CompanionState.IDLE,
+                hermesConnected = hermesConnected,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            )
         }
     }
 }
@@ -233,7 +239,10 @@ private fun MiniAgent(
 }
 
 @Composable
-private fun HermesStatusCard(modifier: Modifier = Modifier) {
+private fun HermesStatusCard(
+    modifier: Modifier = Modifier,
+    connected: Boolean = true,
+) {
     Box(
         modifier =
             modifier
@@ -248,9 +257,14 @@ private fun HermesStatusCard(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             RadarBadge()
-            Text("Hermes is online", color = NeelamText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text(
-                text = "Connected • Local Gateway",
+                text = if (connected) "Hermes is online" else "Hermes is offline",
+                color = NeelamText,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = if (connected) "Connected • Local Gateway" else "Reconnecting to gateway...",
                 color = NeelamTextMuted,
                 fontSize = 10.sp,
                 textAlign = TextAlign.Center,
