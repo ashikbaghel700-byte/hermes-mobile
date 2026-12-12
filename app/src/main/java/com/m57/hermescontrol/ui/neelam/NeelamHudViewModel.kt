@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
@@ -51,7 +52,8 @@ class NeelamHudViewModel(
 
     val tasks = queue.tasks
 
-    val aiBrief = MutableStateFlow<String?>(null)
+    private val _aiBrief = MutableStateFlow<String?>(null)
+    val aiBrief = _aiBrief.asStateFlow()
     val aiBriefLoading = MutableStateFlow(false)
 
     val voiceState: StateFlow<CompanionState> = voice.state
