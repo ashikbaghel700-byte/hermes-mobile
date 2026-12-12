@@ -15,8 +15,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
@@ -221,7 +221,8 @@ class NeelamTaskQueue(
         scope.launch(Dispatchers.IO) {
             runCatching {
                 val tmp = File(file.parentFile, "${file.name}.tmp")
-                tmp.writeText(json.encodeToString(NeelamTask.serializer(), snapshot))
+                val serializer = kotlinx.serialization.builtins.ListSerializer(NeelamTask.serializer())
+                tmp.writeText(json.encodeToString(serializer, snapshot))
                 try {
                     Files.move(
                         tmp.toPath(),
@@ -241,7 +242,14 @@ class NeelamTaskQueue(
     private fun load() {
         _tasks.value =
             runCatching {
-                if (!file.exists()) emptyList() else json.decodeFromString(NeelamTask.serializer(), file.readText())
+                if (!file.exists()) {
+                    emptyList()
+                } else {
+                    json.decodeFromString(
+                        ListSerializer(NeelamTask.serializer()),
+                        file.readText(),
+                    )
+                }
             }.getOrElse { error ->
                 file.takeIf { it.exists() }?.renameTo(File(file.parentFile, "${file.name}.corrupt"))
                 if (error is kotlinx.serialization.SerializationException) emptyList() else _tasks.value
